@@ -21,42 +21,60 @@ Post-training quantization (PTQ) of large language models to **4-bit weights and
 On top of a QuaRot-style pipeline (online randomized Hadamard rotation + GPTQ weights), SW-LM replaces the
 uniform grid of the **per-token dynamic activation quantizer** with a **per-layer Lloyd–Max codebook**.
 
-- 🎯 **Exact objective**: for per-token quantization, the activation error equals a Lloyd–Max objective in which each normalized value is weighted by the square of its token's scale. SW-LM minimizes exactly this.
-- 📉 **Never worse than uniform**: SW-LM iterations started from the uniform grid never increase the reconstruction error (proved in the paper).
-- 🧮 **Free at inference**: a 16-entry lookup per layer (the paper also gives SW-LM-INT8, with levels on an 8-bit integer grid for INT8 kernels).
-- ✅ **Consistent gains**: lower perplexity than QuaRot on every model and bit width tested (Qwen3, Qwen2.5, Mistral), largest at 3-bit activations.
+- 🎯 **Exact objective**: for per-token quantization, the activation reconstruction error equals a Lloyd–Max objective in which each normalized value is weighted by the squared scale $`s_t^2`$ of its token (Proposition 3.1). SW-LM minimizes exactly this.
+- 📉 **Never worse than uniform on the calibration data**: the weighted Lloyd iterations, started from the uniform grid, never increase the reconstruction error, so the returned codebook has no larger calibration error than the uniform grid (Proposition 3.2, assuming no clipping, $`r = 1`$).
+- 🧮 **Same quantizer, new levels**: per-token scales and zero points are unchanged; the only extra memory is the $`L = 2^b`$ levels of each layer (16 at 4 bits). Current GPUs have no fast matmul for learned levels, so the paper reports accuracy only. The paper also proposes SW-LM-INT8 (levels on the 8-bit integer grid, found exactly by dynamic programming); it is not part of this repository.
+- ✅ **Consistent gains**: on four LLMs (Qwen3-8B, Qwen3-14B, Mistral-7B, Qwen2.5-7B), SW-LM lowers the perplexity of QuaRot in every setting and keeps or improves its average zero-shot accuracy, with the largest gains at 3-bit activations.
 
 ## Why weighting matters
 
-Per-token quantization maps each token $`x_t`$ to $`u = (x - \text{lo}_t)/(\text{hi}_t - \text{lo}_t) \in [0,1]`$ and rounds $`u`$.
-The error of a token in $`x`$-space is its error in $`u`$-space times $`s_t^2 = (\text{hi}_t - \text{lo}_t)^2`$. Token scales vary
-over orders of magnitude, and in some layers a handful of **massive-activation tokens** carry almost all of the error:
+Per-token quantization maps each value of token $`x_t`$ to $`u_{tj} = (x_{tj} - z_t)/s_t \in [0,1]`$, with scale $`s_t = r(\max_j x_{tj} - \min_j x_{tj})`$
+and zero point $`z_t = r \min_j x_{tj}`$, and rounds $`u_{tj}`$ to the nearest level. The error of a token in $`x`$-space is its error in $`u`$-space
+times $`s_t^2`$. In most layers the token scales stay within a factor of about three of the median, but in the down projections of layers 6 and 16
+of Qwen3-8B a few **massive-activation tokens** have scales more than 100 times the median and carry almost all of the error:
 
 <p align="center"><img src="assets/token_scales.png" width="720" alt="(a) distribution of token scales, with massive tokens far to the right in layers 6 and 16; (b) in those layers a tiny fraction of tokens carries almost all of the error"></p>
 
 An unweighted Lloyd–Max codebook fits the bulk of ordinary tokens and can be **worse than the uniform grid** in
 those layers. Weighting every element by $`s_t^2`$ fixes this. The fitted levels differ most exactly where massive tokens
-dominate:
+dominate (figures from Qwen3-8B, W4A3):
 
 <p align="center"><img src="assets/codebooks.png" width="720" alt="Fitted codebooks for four layers: uniform grid, unweighted Lloyd-Max and SW-LM levels over the activation histogram"></p>
 
 ## Results
 
-Paired comparison over calibration seeds (WikiText-2 / C4 perplexity, lower is better; mean zero-shot accuracy of
-8 lm-eval tasks, higher is better). QuaRot is our re-implementation with the same GPTQ and activation quantizer.
+Main results of the paper (Table 1): QuaRot with the uniform grid → QuaRot with the SW-LM activation codebook.
+Both use the same randomized Hadamard rotation and act-order GPTQ (4-bit weights); only the activation codebook differs.
+WikiText-2 / C4 perplexity (lower is better) and average zero-shot accuracy (%) over eight lm-eval tasks (higher is better).
+Numbers are the means reported in Table 1 (the paper also gives standard deviations); the better mean is in bold.
 
 | Model / setting | WikiText-2 | C4 | 0-shot avg |
 |---|---|---|---|
-| Qwen3-8B W4A4 (FP: 9.73 / 15.43 / 65.42) | 10.295 → **10.245** (p=.03) | 16.45 → **16.31** (p=.005) | 64.44 → 64.25 |
-| Qwen3-8B W4A3 | 11.93 → **11.46** (p=.004) | 18.86 → **18.10** (p=.002) | 59.94 → 60.84 (p=.09) |
-| Qwen3-8B W4A4KV4 (+K/V codebook) | 10.36 → **10.33** (p=.03) | 16.62 → **16.49** (p=.005) | 63.77 → 63.83 |
-| Mistral-7B W4A4 (FP: 5.25 / 8.38 / 67.86) | 5.52 → **5.48** (p=.003) | 8.80 → **8.75** (p<.001) | 66.30 → 66.50 |
-| Qwen2.5-7B W4A4 (FP: 6.85 / 11.89 / 66.23) | 7.317 → **7.255** (p=.001) | 12.64 → **12.55** (p=.02) | 64.65 → 64.75 |
-| Qwen2.5-7B W4A4KV4 (both with key centering) | 7.375 → **7.313** (p=.007) | 12.70 → **12.62** (p=.004) | 64.58 → 64.37 |
+| Qwen3-8B W4A4 | 10.34 → **10.26** | 16.42 → **16.32** | 64.25 → 64.25 |
+| Qwen3-8B W4A3 | 11.94 → **11.46** | 18.81 → **18.05** | 59.82 → **60.84** |
+| Qwen3-8B W4A4KV4 | 10.39 → **10.33** | 16.66 → **16.49** | 63.54 → **63.83** |
+| Mistral-7B W4A4 | 5.52 → **5.48** | 8.81 → **8.75** | 66.38 → **66.50** |
+| Mistral-7B W4A3 | 6.22 → **6.14** | 9.69 → **9.55** | 63.53 → **64.48** |
+| Qwen2.5-7B W4A4 | 7.32 → **7.25** | 12.64 → **12.55** | 64.63 → **64.75** |
+| Qwen2.5-7B W4A3 | 8.39 → **8.18** | 14.29 → **13.93** | 62.00 → **62.09** |
+| Qwen2.5-7B W4A4KV4 | 7.37 → **7.31** | 12.70 → **12.62** | 64.30 → **64.37** |
+| Qwen3-14B W4A4 | 9.21 → **9.13** | 14.79 → **14.63** | 66.99 → **67.19** |
+| Qwen3-14B W4A3 | 10.38 → **10.18** | 16.33 → **16.02** | 64.46 → **64.89** |
 
-Each cell is QuaRot → SW-LM; p-values from paired t-tests over seeds. RTN, SmoothQuant and GPTQ without rotation
-collapse at W4A4 (perplexity in the thousands). All raw runs are in [`results/results.jsonl`](results/results.jsonl), and
-the table above is printed by `python scripts/summarize.py` ([`results/summary.txt`](results/summary.txt)).
+W4A4KV4 also quantizes the KV cache to 4 bits (Qwen3-8B: K/V with SW-LM codebooks; Qwen2.5-7B: key centering for both methods).
+The BF16 Qwen3-8B model gives 9.73 / 15.43.
+
+**Choice of the importance** (paper Table 3, Qwen3-8B W4A3; $`\mathcal{E}/\mathcal{E}_\text{unif}`$ = activation reconstruction error relative to the uniform grid, averaged over layers, held-out data):
+
+| Lloyd–Max importance | $`\mathcal{E}/\mathcal{E}_\text{unif}`$ | WikiText-2 | C4 |
+|---|---|---|---|
+| Uniform grid (QuaRot) | 1.000 | 11.94 | 18.81 |
+| Unweighted ($`\alpha_{tj}=1`$) | 0.904 | 12.31 | 18.92 |
+| Diagonal Fisher | 0.873 | 12.28 | 18.94 |
+| $`\alpha_{tj}=s_t^2`$ (**SW-LM**) | **0.866** | **11.46** | **18.05** |
+
+The unweighted and Fisher codebooks lower $`\mathcal{E}`$ on average but make perplexity worse than the uniform grid; only SW-LM improves it.
+The paper further reports SW-LM-INT8 (Table 2), SW-LM on top of SpinQuant, per-task zero-shot accuracy and A3/A4/A6 bit widths (appendix).
 
 ## Installation
 
@@ -84,8 +102,8 @@ unweighted Lloyd-Max                    0.0363      1.2996
 SW-LM (range^2-weighted)                0.0198      0.0667
 ```
 
-With 1% massive tokens, the unweighted codebook is worse than the uniform grid at 3 bits, while SW-LM cuts the
-error by about 2× (4-bit) and 7× (3-bit).
+This is a toy illustration on synthetic activations (Gaussian rows with varying scales plus 1% massive tokens), not a result
+from the paper: the unweighted codebook is worse than the uniform grid at 3 bits, while SW-LM has the lowest error.
 
 **Quantize a real LLM** (one GPU):
 
@@ -99,15 +117,15 @@ tok = AutoTokenizer.from_pretrained(name)
 model = AutoModelForCausalLM.from_pretrained(name, dtype=torch.bfloat16).cuda().eval()
 
 # W4A4 with Hadamard rotation + act-order GPTQ + per-layer activation codebooks (= SW-LM)
-swlm.quantize_model(model, tok, method="quarot+acbw+ao", w=4, a=4, nsamples=128, seqlen=2048, seed=0)
+swlm.quantize_model(model, tok, method="quarot+acbw+ao", w=4, a=4, nsamples=128, seqlen=2048)
 
 print(swlm.perplexity(model, swlm.ppl_data(tok, "wikitext2", 2048)))
 print(swlm.zeroshot(model, tok, ["piqa", "arc_easy"]))       # requires lm-eval
 ```
 
 The model is fake-quantized in place (weights are stored dequantized in BF16, activations are quantized on the fly),
-which is the standard protocol for measuring accuracy.
-See [`examples/quickstart.ipynb`](examples/quickstart.ipynb) for a complete run on Qwen3-0.6B (a few minutes on one GPU)
+the usual way to measure the accuracy of a quantization method.
+See [`examples/quickstart.ipynb`](examples/quickstart.ipynb) for a complete run on Qwen3-0.6B
 that also plots the fitted codebooks.
 
 ## Methods
@@ -125,40 +143,19 @@ that also plots the fitted codebooks.
 
 | option | meaning |
 |---|---|
-| `acbw` | **SW-LM** activation codebook (range²-weighted Lloyd-Max, per layer) |
+| `acbw` | **SW-LM** activation codebook ($`s_t^2`$-weighted Lloyd–Max, per layer) |
 | `ao` | act-order GPTQ |
-| `kvcb` | Lloyd-Max codebook for the K/V cache (use with `kv=4`) |
+| `kvcb` | SW-LM codebook for the K/V cache (use with `kv=4`) |
 | `kvc` | key centering: subtract the RoPE-rotated per-channel key mean before K quantization (fixes Qwen2.5 KV4) |
-| `acb`, `astd`, `acbg:G`, `wcb` | ablations: unweighted codebook, per-token mean/std scaling, stratified codebooks, weight codebook |
+| `acb` | unweighted Lloyd–Max activation codebook (the paper's "Unweighted" baseline) |
+| `astd`, `acbg:G`, `wcb` | exploratory variants, not in the paper: per-token mean/std scaling, stratified codebooks, weight codebook |
 
-The final SW-LM configuration is `quarot+acbw+ao` (and `+kvcb` for KV4).
+In the paper's notation, QuaRot is `quarot+ao` and SW-LM is `quarot+acbw+ao`; for W4A4KV4 add `kv=4` and `+kvcb` (Qwen3-8B)
+or `+kvc` to both methods (Qwen2.5-7B).
+The Fisher-weighted codebook, SW-LM-INT8 and the SpinQuant combination of the paper are not implemented here.
 Hadamard sizes supported: `d = 2^k`, or `d = m * 2^k` with `m` in {3, 7, 37} (orders 12, 28, 148).
-This covers Qwen3, Qwen2.5-7B, Mistral-7B and Llama-3 (not Llama-2-7B, d_ff = 11008).
-
-## Reproducing the paper experiments
-
-```bash
-# one run (appends a JSON line to results/results.jsonl)
-python scripts/run_llm.py --model qwen3-8b --method quarot+acbw+ao --w 4 --a 4 --seed 0
-
-# a job file, one run at a time on one GPU (restartable; finished jobs are recorded in <jobfile>.done)
-python scripts/jobqueue.py jobs/main.jobs
-
-# paired comparison table
-python scripts/summarize.py
-```
-
-| file | contents |
-|---|---|
-| `jobs/main.jobs` | main table (Qwen3-8B W4A4, baselines and SW-LM, seeds 0–2) |
-| `jobs/screen1.jobs`, `jobs/screen2.jobs` | perplexity screens (error decomposition, codebook variants, other models / bit widths, KV4) |
-| `scripts/guard.py`, `scripts/watchdog.sh` | resource guard for shared servers (GPU temperature / memory, host RAM); adjust the thresholds at the top of the files, or pass `--no_guard` to `run_llm.py` |
-
-Protocol: calibration with 128 random 2048-token windows of the WikiText-2 train split; perplexity with
-sequence length 2048 on WikiText-2 test and C4 (GPTQ `c4_new` split, 256 × 2048 tokens); zero-shot with
-lm-eval 0.4.13 on arc_challenge, arc_easy, boolq, hellaswag, lambada_openai, openbookqa, piqa, winogrande.
-Lloyd-Max uses GPU `index_add`, which is not bit-wise deterministic, so repeated runs differ by about ±0.06 perplexity.
-Compare methods over several seeds, not with single runs.
+This covers Qwen3-8B, Qwen2.5-7B and Mistral-7B, but not Qwen3-14B (needs orders 20 and 68) or Llama-2-7B (d_ff = 11008).
+Llama-3 sizes are supported but were not evaluated in the paper.
 
 ## Repository layout
 
@@ -166,9 +163,7 @@ Compare methods over several seeds, not with single runs.
 swlm/
   quant.py      Hadamard rotation, activation quantizer + codebooks, GPTQ, KV-cache quantization, calibration
   pipeline.py   method strings, calibration / evaluation data, quantize_model, perplexity, zero-shot
-scripts/        experiment runner, job queue, result summary, resource guard
-jobs/           job files of the reported experiments
-results/        raw results (jsonl) and the summary table
+scripts/        command-line runner
 examples/       CPU codebook demo and quickstart notebook
 assets/         figures used in this README
 ```
