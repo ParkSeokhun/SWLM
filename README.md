@@ -28,14 +28,14 @@ uniform grid of the **per-token dynamic activation quantizer** with a **per-laye
 
 ## Why weighting matters
 
-Per-token quantization maps each token $x_t$ to $u = (x - \text{lo}_t)/(\text{hi}_t - \text{lo}_t) \in [0,1]$ and rounds $u$.
-The error of a token in $x$-space is its error in $u$-space times $s_t^2 = (\text{hi}_t - \text{lo}_t)^2$. Token scales vary
+Per-token quantization maps each token $`x_t`$ to $`u = (x - \text{lo}_t)/(\text{hi}_t - \text{lo}_t) \in [0,1]`$ and rounds $`u`$.
+The error of a token in $`x`$-space is its error in $`u`$-space times $`s_t^2 = (\text{hi}_t - \text{lo}_t)^2`$. Token scales vary
 over orders of magnitude, and in some layers a handful of **massive-activation tokens** carry almost all of the error:
 
 <p align="center"><img src="assets/token_scales.png" width="720" alt="(a) distribution of token scales, with massive tokens far to the right in layers 6 and 16; (b) in those layers a tiny fraction of tokens carries almost all of the error"></p>
 
 An unweighted Lloyd–Max codebook fits the bulk of ordinary tokens and can be **worse than the uniform grid** in
-those layers. Weighting every element by $s_t^2$ fixes this. The fitted levels differ most exactly where massive tokens
+those layers. Weighting every element by $`s_t^2`$ fixes this. The fitted levels differ most exactly where massive tokens
 dominate:
 
 <p align="center"><img src="assets/codebooks.png" width="720" alt="Fitted codebooks for four layers: uniform grid, unweighted Lloyd-Max and SW-LM levels over the activation histogram"></p>
