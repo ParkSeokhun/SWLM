@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "swlm"
+version = "0.1.0"
+description = "SW-LM: Lloyd-Max activation codebooks for W4A4 post-training quantization of LLMs"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4", "transformers>=4.57", "accelerate", "datasets", "numpy", "scipy"]
+
+[project.optional-dependencies]
+eval = ["lm_eval>=0.4.8"]
+examples = ["matplotlib", "jupyter"]
+
+[tool.setuptools.packages.find]
+include = ["swlm*"]

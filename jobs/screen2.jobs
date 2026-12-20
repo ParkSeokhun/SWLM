@@ -1,0 +1,67 @@
+# Screen 2 (PPL only). acbw seeds 1,2 (paired with main quarot s1/s2), combos, A3
+--method quarot+acbw --w 4 --a 4 --seed 1 --tasks '' --tag screen2 --out results/screen.jsonl
+--method quarot+acbw --w 4 --a 4 --seed 2 --tasks '' --tag screen2 --out results/screen.jsonl
+--method quarot+acbw+ao --w 4 --a 4 --tasks '' --tag screen2 --out results/screen.jsonl
+--method quarot+acbw+wcb --w 4 --a 4 --tasks '' --tag screen2 --out results/screen.jsonl
+--method quarot --w 4 --a 3 --tasks '' --tag screen2 --out results/screen.jsonl
+--method quarot+acbw --w 4 --a 3 --tasks '' --tag screen2 --out results/screen.jsonl
+--method quarot+acb --w 4 --a 3 --tasks '' --tag screen2 --out results/screen.jsonl
+--method quarot+acbg:2 --w 4 --a 4 --tasks '' --tag screen2 --out results/screen.jsonl
+--method quarot+acbg:4 --w 4 --a 4 --tasks '' --tag screen2 --out results/screen.jsonl
+--method quarot+acbg:4 --w 4 --a 3 --tasks '' --tag screen2 --out results/screen.jsonl
+--method quarot+acbw+ao --w 4 --a 4 --seed 0 --tag main2
+--method quarot+acbw --w 4 --a 4 --seed 0 --tag main2
+--method quarot+acbw+ao --w 4 --a 4 --seed 1 --tag main2
+--method quarot+acbw --w 4 --a 4 --seed 1 --tag main2
+--method quarot+acbw+ao --w 4 --a 4 --seed 2 --tag main2
+--method quarot+acbw --w 4 --a 4 --seed 2 --tag main2
+# --- added before user logout: W4A3 full eval, extra seeds, stratified codebook ---
+--method quarot --w 4 --a 3 --seed 0 --tag main2_a3
+--method quarot+acbw+ao --w 4 --a 3 --seed 0 --tag main2_a3
+--method quarot --w 4 --a 3 --seed 1 --tag main2_a3
+--method quarot+acbw+ao --w 4 --a 3 --seed 1 --tag main2_a3
+--method quarot --w 4 --a 3 --seed 2 --tag main2_a3
+--method quarot+acbw+ao --w 4 --a 3 --seed 2 --tag main2_a3
+--method quarot --w 4 --a 4 --seed 3 --tasks '' --tag seeds34 --out results/screen.jsonl
+--method quarot+acbw+ao --w 4 --a 4 --seed 3 --tasks '' --tag seeds34 --out results/screen.jsonl
+--method quarot --w 4 --a 4 --seed 4 --tasks '' --tag seeds34 --out results/screen.jsonl
+--method quarot+acbw+ao --w 4 --a 4 --seed 4 --tasks '' --tag seeds34 --out results/screen.jsonl
+--method quarot+acbg:4+ao --w 4 --a 4 --seed 0 --tasks '' --tag screen3 --out results/screen.jsonl
+--method quarot+acbg:4+ao --w 4 --a 4 --seed 1 --tasks '' --tag screen3 --out results/screen.jsonl
+--method quarot+acbg:4+ao --w 4 --a 4 --seed 2 --tasks '' --tag screen3 --out results/screen.jsonl
+# --- KV4 (W4A4KV4) on Qwen3-8B ---
+--method quarot --w 4 --a 4 --kv 4 --seed 0 --tag kv4
+--method quarot+acbw+ao --w 4 --a 4 --kv 4 --seed 0 --tag kv4
+--method quarot+acbw+ao+kvcb --w 4 --a 4 --kv 4 --seed 0 --tag kv4
+--method quarot --w 4 --a 4 --kv 4 --seed 1 --tag kv4
+--method quarot+acbw+ao --w 4 --a 4 --kv 4 --seed 1 --tag kv4
+--method quarot+acbw+ao+kvcb --w 4 --a 4 --kv 4 --seed 1 --tag kv4
+--method quarot --w 4 --a 4 --kv 4 --seed 2 --tag kv4
+--method quarot+acbw+ao --w 4 --a 4 --kv 4 --seed 2 --tag kv4
+--method quarot+acbw+ao+kvcb --w 4 --a 4 --kv 4 --seed 2 --tag kv4
+# --- mistral-7b W4A4 ---
+--model mistral-7b --method fp --tag model_mistral-7b
+--model mistral-7b --method quarot --w 4 --a 4 --seed 0 --tag model_mistral-7b
+--model mistral-7b --method quarot+acbw+ao --w 4 --a 4 --seed 0 --tag model_mistral-7b
+--model mistral-7b --method quarot --w 4 --a 4 --seed 1 --tag model_mistral-7b
+--model mistral-7b --method quarot+acbw+ao --w 4 --a 4 --seed 1 --tag model_mistral-7b
+--model mistral-7b --method quarot --w 4 --a 4 --seed 2 --tag model_mistral-7b
+--model mistral-7b --method quarot+acbw+ao --w 4 --a 4 --seed 2 --tag model_mistral-7b
+# --- qwen2.5-7b W4A4 ---
+--model qwen2.5-7b --method fp --tag model_qwen2.5-7b
+--model qwen2.5-7b --method quarot --w 4 --a 4 --seed 0 --tag model_qwen2.5-7b
+--model qwen2.5-7b --method quarot+acbw+ao --w 4 --a 4 --seed 0 --tag model_qwen2.5-7b
+--model qwen2.5-7b --method quarot --w 4 --a 4 --seed 1 --tag model_qwen2.5-7b
+--model qwen2.5-7b --method quarot+acbw+ao --w 4 --a 4 --seed 1 --tag model_qwen2.5-7b
+--model qwen2.5-7b --method quarot --w 4 --a 4 --seed 2 --tag model_qwen2.5-7b
+--model qwen2.5-7b --method quarot+acbw+ao --w 4 --a 4 --seed 2 --tag model_qwen2.5-7b
+--method quarot+acbw+ao+wcb --w 4 --a 4 --tasks '' --tag screen3 --out results/screen.jsonl
+--method quarot+acbw+ao+wcb --w 4 --a 3 --tasks '' --tag screen3 --out results/screen.jsonl
+# --- qwen2.5-7b W4A4KV4: key centering (kvc) ---
+--model qwen2.5-7b --method quarot --w 4 --a 4 --kv 4 --tasks '' --tag kv4_qwen25
+--model qwen2.5-7b --method quarot+kvc --w 4 --a 4 --kv 4 --seed 0 --tag kv4_qwen25
+--model qwen2.5-7b --method quarot+acbw+ao+kvc --w 4 --a 4 --kv 4 --seed 0 --tag kv4_qwen25
+--model qwen2.5-7b --method quarot+kvc --w 4 --a 4 --kv 4 --seed 1 --tag kv4_qwen25
+--model qwen2.5-7b --method quarot+acbw+ao+kvc --w 4 --a 4 --kv 4 --seed 1 --tag kv4_qwen25
+--model qwen2.5-7b --method quarot+kvc --w 4 --a 4 --kv 4 --seed 2 --tag kv4_qwen25
+--model qwen2.5-7b --method quarot+acbw+ao+kvc --w 4 --a 4 --kv 4 --seed 2 --tag kv4_qwen25

@@ -1,0 +1,30 @@
+
+qwen3-8b W4A4KV16: quarot  vs  quarot+acbw+ao
+  ppl_wikitext2  n=5    10.295 ->   10.245  diff -0.050  p=0.028
+  ppl_c4         n=5    16.451 ->   16.305  diff -0.146  p=0.005
+  zs_avg         n=3    64.443 ->   64.253  diff -0.190  p=0.487
+
+qwen3-8b W4A3KV16: quarot  vs  quarot+acbw+ao
+  ppl_wikitext2  n=3    11.934 ->   11.464  diff -0.470  p=0.004
+  ppl_c4         n=3    18.855 ->   18.101  diff -0.754  p=0.002
+  zs_avg         n=3    59.937 ->   60.843  diff +0.907  p=0.085
+
+qwen3-8b W4A4KV4: quarot  vs  quarot+acbw+ao+kvcb
+  ppl_wikitext2  n=3    10.361 ->   10.325  diff -0.035  p=0.029
+  ppl_c4         n=3    16.624 ->   16.492  diff -0.132  p=0.005
+  zs_avg         n=3    63.770 ->   63.833  diff +0.063  p=0.833
+
+mistral-7b W4A4KV16: quarot  vs  quarot+acbw+ao
+  ppl_wikitext2  n=3     5.519 ->    5.483  diff -0.036  p=0.003
+  ppl_c4         n=3     8.798 ->    8.753  diff -0.044  p=0.000
+  zs_avg         n=3    66.303 ->   66.500  diff +0.197  p=0.101
+
+qwen2.5-7b W4A4KV16: quarot  vs  quarot+acbw+ao
+  ppl_wikitext2  n=3     7.317 ->    7.255  diff -0.062  p=0.001
+  ppl_c4         n=3    12.638 ->   12.546  diff -0.092  p=0.016
+  zs_avg         n=3    64.653 ->   64.747  diff +0.093  p=0.387
+
+qwen2.5-7b W4A4KV4: quarot+kvc  vs  quarot+acbw+ao+kvc
+  ppl_wikitext2  n=3     7.375 ->    7.313  diff -0.062  p=0.007
+  ppl_c4         n=3    12.702 ->   12.616  diff -0.086  p=0.004
+  zs_avg         n=3    64.580 ->   64.370  diff -0.210  p=0.062

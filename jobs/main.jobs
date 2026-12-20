@@ -1,0 +1,26 @@
+# Main table: Qwen3-8B W4A4 (KV16), calib = 128 x 2048 WikiText-2 train, seeds 0-2
+--method fp --tag main
+--method rtn --w 4 --a 4 --seed 0 --tag main
+--method smoothquant --w 4 --a 4 --seed 0 --tag main
+--method gptq --w 4 --a 4 --seed 0 --tag main
+--method quarot_rtn --w 4 --a 4 --seed 0 --tag main
+--method quarot --w 4 --a 4 --seed 0 --tag main
+--method quarot+ao --w 4 --a 4 --seed 0 --tag main
+--method quarot+acb --w 4 --a 4 --seed 0 --tag main
+--method quarot+acb+ao --w 4 --a 4 --seed 0 --tag main
+--method rtn --w 4 --a 4 --seed 1 --tag main
+--method smoothquant --w 4 --a 4 --seed 1 --tag main
+--method gptq --w 4 --a 4 --seed 1 --tag main
+--method quarot_rtn --w 4 --a 4 --seed 1 --tag main
+--method quarot --w 4 --a 4 --seed 1 --tag main
+--method quarot+ao --w 4 --a 4 --seed 1 --tag main
+--method quarot+acb --w 4 --a 4 --seed 1 --tag main
+--method quarot+acb+ao --w 4 --a 4 --seed 1 --tag main
+--method rtn --w 4 --a 4 --seed 2 --tag main
+--method smoothquant --w 4 --a 4 --seed 2 --tag main
+--method gptq --w 4 --a 4 --seed 2 --tag main
+--method quarot_rtn --w 4 --a 4 --seed 2 --tag main
+--method quarot --w 4 --a 4 --seed 2 --tag main
+--method quarot+ao --w 4 --a 4 --seed 2 --tag main
+--method quarot+acb --w 4 --a 4 --seed 2 --tag main
+--method quarot+acb+ao --w 4 --a 4 --seed 2 --tag main

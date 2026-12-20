@@ -1,0 +1,8 @@
+# Screen 1 (PPL only, seed 0). Error decomposition + statistical quantisers. Baseline quarot W4A4 s0: wiki 10.275 c4 16.482
+--method quarot --w 4 --a 16 --tasks '' --tag screen1 --out results/screen.jsonl
+--method quarot --w 16 --a 4 --tasks '' --tag screen1 --out results/screen.jsonl
+--method quarot+astd --w 4 --a 4 --tasks '' --tag screen1 --out results/screen.jsonl
+--method quarot+astd+acbw --w 4 --a 4 --tasks '' --tag screen1 --out results/screen.jsonl
+--method quarot+acbw --w 4 --a 4 --tasks '' --tag screen1 --out results/screen.jsonl
+--method quarot+wcb --w 4 --a 4 --tasks '' --tag screen1 --out results/screen.jsonl
+--method quarot+astd+acbw+wcb --w 4 --a 4 --tasks '' --tag screen1 --out results/screen.jsonl

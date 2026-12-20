@@ -1,0 +1,9 @@
+# versions used for the reported results (CUDA 12.8 build of torch)
+torch==2.11.0
+transformers==5.24.0
+datasets==5.2.0
+accelerate==1.16.0
+lm_eval==0.4.13
+numpy
+scipy
+matplotlib
