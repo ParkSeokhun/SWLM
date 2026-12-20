@@ -1,11 +1,44 @@
-# SW-LM: Lloyd-Max activation codebooks for W4A4 LLM quantization
+<div align="center">
 
-Post-training quantization (PTQ) of large language models to 4-bit weights and 4-bit (or 3-bit) activations.
+# SW-LM
+
+**Scale-Weighted Lloyd–Max Activation Codebooks for Low-Bit LLM Quantization**
+
+[Seokhun Park](https://parkseokhun.github.io)
+
+[![arXiv](https://img.shields.io/badge/arXiv-2612.18502-b31b1b.svg)](https://arxiv.org/abs/2612.18502)
+![Python](https://img.shields.io/badge/python-%E2%89%A53.10-3776ab.svg)
+![PyTorch](https://img.shields.io/badge/PyTorch-%E2%89%A52.4-ee4c2c.svg)
+![W4A4](https://img.shields.io/badge/quantization-W4A4%20%7C%20W4A3%20%7C%20KV4-2e8b57.svg)
+
+<img src="assets/motivation.png" width="820" alt="(a) SW-LM levels versus the uniform grid on the normalized activations, (b) how often each level is used, (c) per-layer error relative to the uniform grid: the unweighted codebook is worse on layers 6 and 16, SW-LM is much better">
+
+</div>
+
+---
+
+Post-training quantization (PTQ) of large language models to **4-bit weights and 4-bit (or 3-bit) activations**.
 On top of a QuaRot-style pipeline (online randomized Hadamard rotation + GPTQ weights), SW-LM replaces the
-uniform grid of the **per-token dynamic activation quantizer** with a **per-layer Lloyd-Max codebook** that is fitted
-on calibration activations in normalized coordinates `u = (x - lo) / (hi - lo)`, with each element weighted by
-`(hi - lo)^2` so the fit minimizes the exact activation MSE.
-The codebook costs nothing at inference beyond a 16-entry lookup.
+uniform grid of the **per-token dynamic activation quantizer** with a **per-layer Lloyd–Max codebook**.
+
+- 🎯 **Exact objective**: for per-token quantization, the activation error equals a Lloyd–Max objective in which each normalized value is weighted by the square of its token's scale. SW-LM minimizes exactly this.
+- 📉 **Never worse than uniform**: SW-LM iterations started from the uniform grid never increase the reconstruction error (proved in the paper).
+- 🧮 **Free at inference**: a 16-entry lookup per layer (the paper also gives SW-LM-INT8, with levels on an 8-bit integer grid for INT8 kernels).
+- ✅ **Consistent gains**: lower perplexity than QuaRot on every model and bit width tested (Qwen3, Qwen2.5, Mistral), largest at 3-bit activations.
+
+## Why weighting matters
+
+Per-token quantization maps each token $x_t$ to $u = (x - \text{lo}_t)/(\text{hi}_t - \text{lo}_t) \in [0,1]$ and rounds $u$.
+The error of a token in $x$-space is its error in $u$-space times $s_t^2 = (\text{hi}_t - \text{lo}_t)^2$. Token scales vary
+over orders of magnitude, and in some layers a handful of **massive-activation tokens** carry almost all of the error:
+
+<p align="center"><img src="assets/token_scales.png" width="720" alt="(a) distribution of token scales, with massive tokens far to the right in layers 6 and 16; (b) in those layers a tiny fraction of tokens carries almost all of the error"></p>
+
+An unweighted Lloyd–Max codebook fits the bulk of ordinary tokens and can be **worse than the uniform grid** in
+those layers. Weighting every element by $s_t^2$ fixes this. The fitted levels differ most exactly where massive tokens
+dominate:
+
+<p align="center"><img src="assets/codebooks.png" width="720" alt="Fitted codebooks for four layers: uniform grid, unweighted Lloyd-Max and SW-LM levels over the activation histogram"></p>
 
 ## Results
 
@@ -37,6 +70,24 @@ pip install -e ".[eval]"    # + lm-eval for zero-shot tasks
 Tested with Python 3.10–3.13, PyTorch 2.8–2.11 and transformers 4.57–5.x on NVIDIA GPUs.
 
 ## Quick start
+
+**No GPU?** See the idea in a few seconds on the CPU, with synthetic activations:
+
+```bash
+python examples/codebook_demo.py
+```
+
+```text
+quantiser                            4-bit MSE   3-bit MSE
+uniform grid (QuaRot)                   0.0460      0.4992
+unweighted Lloyd-Max                    0.0363      1.2996
+SW-LM (range^2-weighted)                0.0198      0.0667
+```
+
+With 1% massive tokens, the unweighted codebook is worse than the uniform grid at 3 bits, while SW-LM cuts the
+error by about 2× (4-bit) and 7× (3-bit).
+
+**Quantize a real LLM** (one GPU):
 
 ```python
 import torch
@@ -118,9 +169,17 @@ swlm/
 scripts/        experiment runner, job queue, result summary, resource guard
 jobs/           job files of the reported experiments
 results/        raw results (jsonl) and the summary table
-examples/       quickstart notebook
+examples/       CPU codebook demo and quickstart notebook
+assets/         figures used in this README
 ```
 
 ## Citation
 
-Citation information will be added when the paper is available.
+```bibtex
+@article{park2026swlm,
+  title   = {Scale-Weighted {Lloyd--Max} Activation Codebooks for Low-Bit {LLM} Quantization},
+  author  = {Park, Seokhun},
+  journal = {arXiv preprint arXiv:2612.18502},
+  year    = {2026}
+}
+```
